@@ -57,7 +57,7 @@ jobs:
 
       - name: Build
         run: |
-          IMAGE="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/cmake-builder:latest"
+          IMAGE="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/cmake-builder:${{ github.ref_name == 'main' && 'latest' || github.ref_name }}"
           docker run --rm \
             -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
             -e HOME=/work \
@@ -72,6 +72,7 @@ jobs:
             bash -c 'scripts/build-openssl.sh && scripts/build.sh && scripts/make-cmake.sh'
 
       - name: Release
+        if: github.ref_name == 'main'
         uses: ncipollo/release-action@v1.21.0
         with:
           tag: "${{ inputs.cmake_version }}"
@@ -79,3 +80,10 @@ jobs:
           allowUpdates: true
           replacesArtifacts: true
           body: ''
+      - name: Upload artifact (not main)
+        if: github.ref_name != 'main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target || github.job }}
+          path: cmake-${{ matrix.target }}.${{ inputs.platform == 'windows' && '7z' || 'tar.xz' }}
+          compression-level: 0

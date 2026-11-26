@@ -36,6 +36,6 @@ jobs:
           push: true
           build-args: |
             REPO_OWNER=${{ env.OWNER }}
-          tags: ghcr.io/${{ env.OWNER }}/cmake-builder:latest
+          tags: ghcr.io/${{ env.OWNER }}/cmake-builder:${{ github.ref_name == 'main' && 'latest' || github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
