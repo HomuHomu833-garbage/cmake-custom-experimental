@@ -29,9 +29,9 @@ jobs:
       cmake_version: ${{ inputs.cmake_version }}
       ninja_version: ${{ inputs.ninja_version }}
       only: ${{ inputs.only }}
-      # broken (lld has no 32-bit sparc): sparc-linux-gnu
-      # broken (glibc has no loongarch32 port): loongarch32-linux-gnu, loongarch32-linux-gnusf
-      # broken (LLVM crashes on any double load/store): mipsf32-linux-gnu, mipsf32-linux-musl, mipsf32el-linux-gnu, mipsf32el-linux-musl
+      # broken: loongarch32-linux-gnu, loongarch32-linux-gnusf,
+      #   mipsf32-linux-gnu, mipsf32-linux-musl, mipsf32el-linux-gnu,
+      #   mipsf32el-linux-musl, sparc-linux-gnu
       targets: >-
         ["aarch64-linux-gnu", "aarch64-linux-musl", "aarch64be-linux-gnu",
          "aarch64be-linux-musl", "arm-linux-gnu", "arm-linux-gnusf",
