@@ -141,7 +141,7 @@ case "$PLATFORM" in
     CC="$TC/bin/cc"; CXX="$TC/bin/c++"; AR="$TC/bin/ar"; RANLIB="$TC/bin/ranlib"
     case "$ARCH" in
       aarch64)         OPENSSL_TARGET="linux-aarch64" ;;
-      aarch64_be)      OPENSSL_TARGET="linux-generic64" ;;
+      aarch64_be|aarch64be) OPENSSL_TARGET="linux-generic64" ;;
       arm|armhf)       OPENSSL_TARGET="linux-armv4" ;;
       armeb)           OPENSSL_TARGET="linux-generic32" ;;
       loongarch32)     OPENSSL_TARGET="linux-generic32" ;;
