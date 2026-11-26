@@ -148,11 +148,12 @@ case "$PLATFORM" in
       loongarch64)     OPENSSL_TARGET="linux64-loongarch64" ;;
       # The mips32 and sparcv9 perlasm get TLS records wrong (bad record mac).
       mips|mipsel)     OPENSSL_TARGET="linux-mips32"; SSL_EXTRA="$SSL_EXTRA no-asm" ;;
-      mips64|mips64el)
+      mips64*)
        case "$TARGET" in
           *n32*) OPENSSL_TARGET="linux-mips64"; SSL_EXTRA="$SSL_EXTRA no-asm" ;;
           *)     OPENSSL_TARGET="linux64-mips64" ;;
         esac ;;
+      mips*)           OPENSSL_TARGET="linux-generic32" ;;
       powerpc)         OPENSSL_TARGET="linux-ppc" ;;
       powerpc64)       OPENSSL_TARGET="linux-ppc64" ;;
       powerpc64le)     OPENSSL_TARGET="linux-ppc64le" ;;
@@ -190,7 +191,8 @@ case "$PLATFORM" in
       aarch64)                                      OPENSSL_TARGET="BSD-aarch64" ;;
       arm|armhf)                                    OPENSSL_TARGET="BSD-armv4" ;;
       armeb)                                        OPENSSL_TARGET="BSD-generic32" ;;
-      mips|mipsel)                                  OPENSSL_TARGET="BSD-generic32" ;;
+      mips64*)                                      OPENSSL_TARGET="BSD-generic64" ;;
+      mips*)                                        OPENSSL_TARGET="BSD-generic32" ;;
       powerpc)                                      OPENSSL_TARGET="BSD-ppc" ;;
       powerpc64)                                    OPENSSL_TARGET="BSD-ppc64" ;;
       powerpc64le)                                  OPENSSL_TARGET="BSD-ppc64le" ;;
@@ -210,7 +212,8 @@ esac
 case "$PLATFORM" in
   linux|bsd)
     case "$ARCH" in
-      x86|arm|armhf|armeb|riscv32|powerpc|mips|mipsel|hexagon|loongarch32|thumb|thumbeb)
+      mips64*) ;;
+      x86|arm|armhf|armeb|riscv32|powerpc|mips*|hexagon|loongarch32|thumb|thumbeb)
         SSL_EXTRA="$SSL_EXTRA -DBROKEN_CLANG_ATOMICS" ;;
     esac ;;
 esac
