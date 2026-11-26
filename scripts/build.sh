@@ -436,6 +436,8 @@ done
 perl -0pi -e 's/(static inline char uv__atomic_exchange_set\(char volatile\* target\) \{).*?\n\}/$1\n  return __sync_fetch_and_or(target, 1);\n}/s' \
     "$ROOTDIR/cmake-$CMAKE_VERSION/Utilities/cmlibuv/src/win/atomicops-inl.h" 2>/dev/null || true
 
+case "$TARGET" in loongarch64-*f32) . "$ROOTDIR/scripts/lp64f.sh"; lp64f_fix_zig; lp64f_fix_cmake "$ROOTDIR/cmake-$CMAKE_VERSION" ;; esac
+
 case "$PLATFORM" in
   android)
     # pthread_setaffinity_np is bionic API 36+; gate off cmlibuv's affinity block

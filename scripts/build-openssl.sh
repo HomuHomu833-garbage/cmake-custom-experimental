@@ -223,6 +223,7 @@ rm -rf "$EXTRAS_DIR" "$ROOTDIR/openssl"
 fetch_unpack "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz" \
   /tmp/openssl.tar.gz "$ROOTDIR"
 mv "$ROOTDIR/openssl-$OPENSSL_VERSION" "$ROOTDIR/openssl"
+case "$TARGET" in loongarch64-*f32) . "$ROOTDIR/scripts/lp64f.sh"; lp64f_fix_zig; lp64f_fix_openssl "$ROOTDIR/openssl" ;; esac
 cd "$ROOTDIR/openssl"
 sed -i '/^\s*shared_cflag\s*=>\s*"-fPIC",\s*$/d' Configurations/10-main.conf
 # armv7/arm64ec windows have no upstream config; OpenSSL merges every
