@@ -135,6 +135,20 @@ case "$PLATFORM" in
     TC=/opt/zig-as-llvm
     [ -d "$ROOTDIR/patches/zig" ] && cp -R "$ROOTDIR/patches/zig/." /opt/zig/ || true
     export ZIG_TARGET="$TARGET"
+    # zig builds musl and compiler_rt from source; LLVM crashes on some of it.
+    case "$TARGET" in
+      # lp64f: fptoui from double/long double to i32. Go through 64 bits.
+      loongarch64-*f32)
+        sed -i 's/^\t\t\*z = y;$/\t\t*z = (uint64_t)y;/' /opt/zig/lib/libc/musl/src/stdio/vfprintf.c
+        perl -0pi -e 's/(const low_to_high: \[limbs_len\]u32 = \@bitCast\()\@as\(I, \@intFromFloat\(a\)\)\);/$1if (signedness == .unsigned and limbs_len == 1)\n                \@as(I, \@truncate(\@as(u64, \@intFromFloat(a))))\n            else\n                \@as(I, \@intFromFloat(a)));/' \
+          /opt/zig/lib/compiler_rt/int_from_float.zig ;;
+      # r6: optimized complex double selects emit pre-r6 instructions. Build these unoptimized.
+      mips*r6*-*musl*)
+        for f in complex/cacosh complex/cexp complex/csqrt math/j0 math/j1 math/j1f; do
+          f=/opt/zig/lib/libc/musl/src/$f.c
+          grep -q 'pragma clang optimize off' "$f" || sed -i '1i #pragma clang optimize off' "$f"
+        done ;;
+    esac
     # ppc64le glibc: clang's IEEE-128 long double makes libc++ call
     # glibc's __*ieee128 printf entries, which arrived in 2.32.
     case "$TARGET" in powerpc64le-*-gnu*) export ZIG_TARGET="$TARGET.2.32" ;; esac
@@ -223,7 +237,12 @@ rm -rf "$EXTRAS_DIR" "$ROOTDIR/openssl"
 fetch_unpack "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz" \
   /tmp/openssl.tar.gz "$ROOTDIR"
 mv "$ROOTDIR/openssl-$OPENSSL_VERSION" "$ROOTDIR/openssl"
-case "$TARGET" in loongarch64-*f32) . "$ROOTDIR/scripts/lp64f.sh"; lp64f_fix_zig; lp64f_fix_openssl "$ROOTDIR/openssl" ;; esac
+# loongarch64 lp64f (hardware float, soft double): LLVM crashes selecting
+# fptoui from double to i32. Go through 64 bits.
+case "$TARGET" in loongarch64-*f32)
+  sed -i 's/(uint32_t)d\b/(uint32_t)(uint64_t)d/g' "$ROOTDIR/openssl/crypto/params.c"
+  perl -0pi -e 's/(int OSSL_PARAM_set_double.*?\(uint32_t\))val/$1(uint64_t)val/s' "$ROOTDIR/openssl/crypto/params.c" ;;
+esac
 cd "$ROOTDIR/openssl"
 sed -i '/^\s*shared_cflag\s*=>\s*"-fPIC",\s*$/d' Configurations/10-main.conf
 # armv7/arm64ec windows have no upstream config; OpenSSL merges every
