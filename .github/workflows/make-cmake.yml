@@ -57,7 +57,7 @@ jobs:
 
       - name: Build
         run: |
-          IMAGE="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/cmake-builder:latest"
+          IMAGE="ghcr.io/homuhomu833/cmake-builder:latest"
           docker run --rm \
             -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
             -e HOME=/work \
