@@ -24,7 +24,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # clang/lld + lib*-dev/cpio/bzip2: build osxcross (cctools-port) at image time.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates aria2 xz-utils unzip p7zip-full git make cmake ninja-build \
-        build-essential clang lld perl m4 patch file python3 \
+        build-essential clang lld clang-20 lld-20 llvm-20 perl m4 patch file python3 \
         libssl-dev libxml2-dev liblzma-dev uuid-dev zlib1g-dev cpio bzip2 \
     && rm -rf /var/lib/apt/lists/*
 
@@ -82,6 +82,9 @@ RUN arch="$(uname -m)"; \
             && mv "/opt/llvm-mingw-${LLVM_MINGW_VERSION}-ucrt-ubuntu-22.04-${arch}" /opt/llvm-mingw ;; \
         *) echo "WARNING: llvm-mingw does not support host arch '$arch'; Windows cross-builds will be unavailable" ;; \
     esac
+
+# The open source SDK's libc++ needs clang 19 or newer; 24.04 defaults to 18.
+ENV PATH="/usr/lib/llvm-20/bin:${PATH}"
 
 # osxcross: macOS cross toolchain (cctools-port + clang wrappers) with the macOS
 # SDK baked into /opt/osxcross/SDK; zig segfaults building Darwin binaries.
