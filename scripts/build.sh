@@ -160,13 +160,6 @@ case "$PLATFORM" in
     SDKROOT="$(ls -d "$TC/SDK/MacOSX"*.sdk 2>/dev/null | head -n1 || true)"
     EXTRA_CMAKE=(-DCMAKE_OSX_ARCHITECTURES="$OSX_ARCH" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0)
     [ -n "$SDKROOT" ] && EXTRA_CMAKE+=(-DCMAKE_OSX_SYSROOT="$SDKROOT")
-    # The open source SDK has no ApplicationServices header and only FSEvents in
-    # CoreServices, so declare the one call cmake needs and turn off CPack's use.
-    mkdir -p "$BUILD_DIR/.macos-shims/include/ApplicationServices"
-    printf '%s\n' '#include <CoreFoundation/CoreFoundation.h>' '#ifdef __cplusplus' 'extern "C"' '#endif' \
-      'OSStatus LSOpenCFURLRef(CFURLRef, CFURLRef*);' > "$BUILD_DIR/.macos-shims/include/ApplicationServices/ApplicationServices.h"
-    ZIG_C_FLAGS="-isystem $BUILD_DIR/.macos-shims/include"; ZIG_CXX_FLAGS="$ZIG_C_FLAGS"
-    EXTRA_CMAKE+=(-DHAVE_CoreServices=0)
     # cctools libtool under the plain name, in case a step shells out to it.
     LIBTOOLBIN="$(ls "$TC/bin/${OSX_ARCH}-apple-darwin"*-libtool 2>/dev/null | head -n1 || true)"
     if [ -n "$LIBTOOLBIN" ]; then
