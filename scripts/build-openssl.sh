@@ -232,6 +232,9 @@ case "$PLATFORM" in
     esac ;;
 esac
 
+# mipsf32 defaults to MIPS I, where LLVM cannot select an f64 load; MIPS II can.
+case "$PLATFORM:$ARCH" in linux:mipsf32*|bsd:mipsf32*) SSL_EXTRA="$SSL_EXTRA -mcpu=mips2" ;; esac
+
 log "Building OpenSSL ($TARGET -> $OPENSSL_TARGET)"
 rm -rf "$EXTRAS_DIR" "$ROOTDIR/openssl"
 fetch_unpack "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz" \

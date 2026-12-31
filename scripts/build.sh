@@ -231,6 +231,11 @@ case "$PLATFORM" in
   *) echo "Unknown/unsupported PLATFORM='$PLATFORM'" >&2; exit 1 ;;
 esac
 
+# mipsf32 defaults to MIPS I, where LLVM cannot select an f64 load; MIPS II can.
+case "$PLATFORM:$TARGET" in linux:mipsf32*|bsd:mipsf32*)
+  ZIG_C_FLAGS="$ZIG_C_FLAGS -mcpu=mips2"; ZIG_CXX_FLAGS="$ZIG_CXX_FLAGS -mcpu=mips2" ;;
+esac
+
 if [ -d "$INSTALL_DIR/$CMAKE_VERSION-$TARGET" ]; then
     log "CMake/Ninja already built for $TARGET"; exit 0
 fi
