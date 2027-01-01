@@ -457,12 +457,17 @@ perl -0pi -e 's/(static inline char uv__atomic_exchange_set\(char volatile\* tar
 # fptoui from double to i32. Go through 64 bits.
 case "$TARGET" in loongarch64-*f32)
   _c="$ROOTDIR/cmake-$CMAKE_VERSION"
-  sed -i 's/(unsigned)((double)nbSamples \* splitPoint)/(unsigned)(unsigned long long)((double)nbSamples * splitPoint)/' \
-    "$_c/Utilities/cmzstd/lib/dictBuilder/cover.c" "$_c/Utilities/cmzstd/lib/dictBuilder/fastcover.c"
-  sed -i 's/return UInt(value_.real_);/return UInt(LargestUInt(value_.real_));/' "$_c/Utilities/cmjsoncpp/src/lib_json/json_value.cpp"
-  perl -0pi -e 's/return std::chrono::duration_cast<std::chrono::duration<T, std::ratio<1>>>\(\n\s*duration\)\n\s*\.count\(\);/return static_cast<T>(\n    std::chrono::duration_cast<std::chrono::duration<long long, std::ratio<1>>>(\n      duration)\n      .count());/' \
+  # Older releases lack some of these files.
+  for _f in "$_c/Utilities/cmzstd/lib/dictBuilder/cover.c" "$_c/Utilities/cmzstd/lib/dictBuilder/fastcover.c"; do
+    [ ! -f "$_f" ] || sed -i 's/(unsigned)((double)nbSamples \* splitPoint)/(unsigned)(unsigned long long)((double)nbSamples * splitPoint)/' "$_f"
+  done
+  [ ! -f "$_c/Utilities/cmjsoncpp/src/lib_json/json_value.cpp" ] ||
+    sed -i 's/return UInt(value_.real_);/return UInt(LargestUInt(value_.real_));/' "$_c/Utilities/cmjsoncpp/src/lib_json/json_value.cpp"
+  [ ! -f "$_c/Source/cmDuration.cxx" ] ||
+    perl -0pi -e 's/return std::chrono::duration_cast<std::chrono::duration<T, std::ratio<1>>>\(\n\s*duration\)\n\s*\.count\(\);/return static_cast<T>(\n    std::chrono::duration_cast<std::chrono::duration<long long, std::ratio<1>>>(\n      duration)\n      .count());/' \
     "$_c/Source/cmDuration.cxx"
-  sed -i 's/static_cast<unsigned int>(total \* 1000)/static_cast<unsigned int>(static_cast<unsigned long long>(total * 1000))/' "$_c/Source/cmcmd.cxx" ;;
+  [ ! -f "$_c/Source/cmcmd.cxx" ] ||
+    sed -i 's/static_cast<unsigned int>(total \* 1000)/static_cast<unsigned int>(static_cast<unsigned long long>(total * 1000))/' "$_c/Source/cmcmd.cxx" ;;
 esac
 
 case "$PLATFORM" in
