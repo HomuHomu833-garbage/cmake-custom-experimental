@@ -466,6 +466,9 @@ case "$TARGET" in loongarch64-*f32)
   [ ! -f "$_c/Source/cmDuration.cxx" ] ||
     perl -0pi -e 's/return std::chrono::duration_cast<std::chrono::duration<T, std::ratio<1>>>\(\n\s*duration\)\n\s*\.count\(\);/return static_cast<T>(\n    std::chrono::duration_cast<std::chrono::duration<long long, std::ratio<1>>>(\n      duration)\n      .count());/' \
     "$_c/Source/cmDuration.cxx"
+  # CTest timestamps (older releases cast the double straight to unsigned int).
+  perl -0pi -e 's/static_cast<unsigned int>\(\s*cmSystemTools::GetTime\(\)\)/static_cast<unsigned int>(static_cast<unsigned long long>(cmSystemTools::GetTime()))/g' \
+    "$_c"/Source/CTest/*.cxx
   [ ! -f "$_c/Source/cmcmd.cxx" ] ||
     sed -i 's/static_cast<unsigned int>(total \* 1000)/static_cast<unsigned int>(static_cast<unsigned long long>(total * 1000))/' "$_c/Source/cmcmd.cxx" ;;
 esac
