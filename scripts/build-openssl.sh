@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cross-build static OpenSSL (default 3.6.3) for one target; CMake's curl links it.
+# Cross-build static OpenSSL for one target; CMake's curl links it.
 # Driven by env vars so it runs identically in CI and in `docker run`.
 #
 #   PLATFORM  linux | bsd | windows | macos | android  (selects the toolchain)
@@ -58,7 +58,7 @@ fetch_unpack() {
   done
 }
 
-OPENSSL_VERSION="${OPENSSL_VERSION:-3.6.3}"
+OPENSSL_VERSION="${OPENSSL_VERSION:-4.1.1}"
 
 # --- per-platform compiler + OpenSSL Configure target -----------------------
 # Dispatch on PLATFORM (not the triple) so the toolchain is chosen explicitly.
@@ -254,13 +254,13 @@ cp "$ROOTDIR/patches/openssl/50-llvm-mingw.conf" Configurations/
 cp "$ROOTDIR/patches/openssl/51-darwin-arm64e.conf" Configurations/
 # android.patch makes X509_get_default_cert_file build a CA bundle from
 # /system/etc/security/cacerts on-device (runtime-gated by $ANDROID_DATA, inert
-# elsewhere). no-afalgeng below replaces the old afalg time64 source patch.
+# elsewhere).
 [ "$APPLY_PATCHES" = 1 ] && patch -p1 < "$ROOTDIR/patches/openssl/android.patch"
-# --libdir=lib: keep a predictable extras/lib (3.x defaults some targets to lib64).
-# no-afalgeng: skip the Linux afalg engine (its 32-bit time64 syscall path is the
-#   only reason we used to patch OpenSSL; unneeded for cmcurl's TLS).
+# Older OpenSSL releases need the AF_ALG engine disabled for 32-bit time64 compatibility.
+case "$OPENSSL_VERSION" in 1.*|3.*) SSL_EXTRA="$SSL_EXTRA no-afalgeng" ;; esac
+# --libdir=lib keeps a predictable extras/lib on targets that default to lib64.
 CC="$CC" CXX="$CXX" AR="$AR" RANLIB="$RANLIB" \
-  ./Configure "$OPENSSL_TARGET" no-shared no-async no-tests no-dso no-afalgeng $SSL_EXTRA \
+  ./Configure "$OPENSSL_TARGET" no-shared no-async no-tests no-dso $SSL_EXTRA \
     --prefix="$EXTRAS_DIR" --openssldir="/etc/ssl" --libdir=lib
 make -j"$(nproc)" build_libs
 make install_dev
