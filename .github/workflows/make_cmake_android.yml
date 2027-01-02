@@ -6,11 +6,11 @@ on:
       cmake_version:
         description: "CMake Version"
         required: true
-        default: "4.1.2"
+        default: "4.4.5"
       ninja_version:
         description: "Ninja Version"
         required: true
-        default: "1.12.1"
+        default: "1.13.0"
       ndk_version:
         description: "Official NDK version for the android clang"
         required: true
