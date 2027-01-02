@@ -371,6 +371,13 @@ sed -i 's@^#\( *\)define CMAKE_CAFILE_FEDORA@  else if (!extra_ca.empty()) {\n  
 # the anchors reach only the old trees.
 _ossl="$ROOTDIR/cmake-$CMAKE_VERSION/Utilities/cmcurl/lib/vtls/openssl.c"
 if [ -f "$_ossl" ]; then
+  # OpenSSL 4 makes ASN.1 serial number and signature fields opaque.
+  if grep -Eq '^#[[:space:]]*define[[:space:]]+OPENSSL_VERSION_MAJOR[[:space:]]+([4-9]|[1-9][0-9]+)([[:space:]]|$)' \
+      "$EXTRAS_DIR/include/openssl/opensslv.h"; then
+    sed -i -e 's/\bnum->type\b/ASN1_STRING_type(num)/g' \
+           -e 's/\b\(num\|psig\|sig\)->length\b/ASN1_STRING_length(\1)/g' \
+           -e 's/\b\(num\|psig\|sig\)->data\b/ASN1_STRING_get0_data(\1)/g' "$_ossl"
+  fi
   sed -i 's@^static void pubkey_show(struct SessionHandle \*data,@#if 0 /* certinfo dump, reads openssl 1.0 struct internals */\n&@' "$_ossl" || true
   sed -i 's@^static CURLcode pkp_pin_peer_pubkey(X509\* cert, const char \*pinnedpubkey)@#endif\n&@' "$_ossl" || true
   sed -i 's@(void)get_cert_chain(conn, connssl);@(void)0; /* certinfo dump disabled */@' "$_ossl" || true
