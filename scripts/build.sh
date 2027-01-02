@@ -393,6 +393,15 @@ sed -i 's@^\(  bool operator()(std::string const& l, std::string const& r)\)$@\1
 # value, opaque since openssl 1.1. Upstream moved them to pointers. Every
 # anchor names the by-value spelling, so the pointer form sees no match.
 _la="$ROOTDIR/cmake-$CMAKE_VERSION/Utilities/cmlibarchive/libarchive"
+_la_cmake="$_la/../CMakeLists.txt"
+if grep -Fq 'message(FATAL_ERROR "iconv is required, but was not found.")' "$_la_cmake"; then
+  # Probe iconv in the target toolchain and allow older Android APIs without it.
+  sed -i \
+      -e 's@FIND_PATH(ICONV_INCLUDE_DIR iconv.h)@FIND_PATH(ICONV_INCLUDE_DIR iconv.h PATHS ${CMAKE_C_IMPLICIT_INCLUDE_DIRECTORIES} NO_DEFAULT_PATH)@' \
+      -e 's@FIND_LIBRARY(LIBICONV_PATH NAMES iconv libiconv)@FIND_LIBRARY(LIBICONV_PATH NAMES iconv libiconv PATHS ${CMAKE_C_IMPLICIT_LINK_DIRECTORIES} NO_DEFAULT_PATH)@' \
+      -e '/^  # XXX(cmake): iconv is required on non-Windows platforms$/{N;N;N;N;/\n  # XXX(cmake): end$/d;}' \
+      "$_la_cmake"
+fi
 if [ -f "$_la/archive_cryptor_private.h" ]; then
   sed -i 's@^\(\s*\)EVP_CIPHER_CTX\(\s*\)ctx;@\1EVP_CIPHER_CTX\2*ctx;@' "$_la/archive_cryptor_private.h" || true
   sed -i 's@^\(\s*\)EVP_CIPHER_CTX_init(&ctx->ctx);@\1ctx->ctx = EVP_CIPHER_CTX_new();\n\1if (ctx->ctx == NULL)\n\1\treturn -1;@' "$_la/archive_cryptor.c" || true
@@ -425,9 +434,9 @@ sed -i -e 's@SET(NTDDI_VERSION 0x05010000)@SET(NTDDI_VERSION 0x06010000)@' \
 sed -i 's@^static void arc4random_buf(void \*, size_t);@static void la_arc4random_buf(void *, size_t);\n#define arc4random_buf la_arc4random_buf@' \
     "$_la/archive_random.c" 2>/dev/null || true
 
-# cmake forces _TIME_BITS=64 on 32-bit Linux, but zig's 32-bit-glibc libc++ is
-# 32-bit time_t -> chrono::from_time_t won't link. Drop it (musl is always 64-bit).
-sed -i 's/add_compile_definitions(_FILE_OFFSET_BITS=64 _TIME_BITS=64)/add_compile_definitions(_FILE_OFFSET_BITS=64)/' \
+# Keep the target libc and prebuilt OpenSSL time_t ABI in both CMake layouts.
+sed -i -e 's/add_compile_definitions(_FILE_OFFSET_BITS=64 _TIME_BITS=64)/add_compile_definitions(_FILE_OFFSET_BITS=64)/' \
+       -e '/^[[:space:]]*add_compile_definitions(_TIME_BITS=64)$/d' \
     "$ROOTDIR/cmake-$CMAKE_VERSION/CompileFlags.cmake" || true
 
 # liblzma picks its ctz by _M_X64, which clang defines for every windows target,
