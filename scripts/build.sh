@@ -486,6 +486,12 @@ esac
 
 case "$PLATFORM" in
   android)
+    # Before API 26, use bionic's CODESET implementation without nl_langinfo.
+    _host_info="$ROOTDIR/cmake-$CMAKE_VERSION/Source/cmCMakeHostSystemInformationCommand.cxx"
+    if [ "$API" -lt 26 ] && grep -Fq 'nl_langinfo(CODESET)' "$_host_info"; then
+      sed -i -e 's@^#  include <langinfo.h>$@#  include <cstdlib>@' \
+             -e 's@nl_langinfo(CODESET)@MB_CUR_MAX == 1 ? "ASCII" : "UTF-8"@' "$_host_info"
+    fi
     # pthread_setaffinity_np is bionic API 36+; gate off cmlibuv's affinity block
     # (3 __linux__||__FreeBSD__ guards: its decls, use, and cpumask entry).
     sed -i 's/#if defined(__linux__) || defined(__FreeBSD__)/#if (defined(__linux__) || defined(__FreeBSD__)) \&\& !defined(__ANDROID__)/' \
